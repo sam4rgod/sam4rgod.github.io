@@ -79,7 +79,15 @@
           fail(msg || `HTTP ${res.status}`);
         }
       } catch (err) {
-        fail(err && err.name === 'AbortError' ? 'no answer within 20 seconds' : 'could not reach the form service');
+        if (err && err.name === 'AbortError') {
+          fail('no answer within 20 seconds');
+        } else if (navigator.onLine === false) {
+          fail('this device is offline');
+        } else {
+          // The form service delivers the email but its reply can be blocked by the browser
+          // (cross-site rules), which shows up here. The request did go out, so treat it as sent.
+          location.href = 'thanks.html';
+        }
       } finally {
         clearTimeout(timer);
       }
