@@ -8,5 +8,5 @@ Static multi-page site for faithopsai.com, served by GitHub Pages (custom domain
 
 ## Form
 
-The review form on contact.html sends through FormSubmit's AJAX endpoint (formsubmit.co/ajax), shows an email link if sending fails,, which emails each
+The review form on contact.html posts as a plain HTML form to FormSubmit (formsubmit.co),, which emails each
 submission to the samuel@ address on faithopsai.com, then opens thanks.html.
