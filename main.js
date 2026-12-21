@@ -24,13 +24,22 @@
 
     const reset = () => { submit.disabled = false; submit.textContent = label; };
 
-    const fail = () => {
+    // Shows the email fallback, plus the form service's own reason so a failure can be diagnosed.
+    const fail = (reason) => {
       const body = [...new FormData(form)]
         .filter(([k]) => !k.startsWith('_'))
         .map(([k, v]) => `${k}: ${v}`).join('\n');
-      const href = `mailto:${EMAIL}?subject=${encodeURIComponent('Free review request')}&body=${encodeURIComponent(body)}`;
+      const link = document.createElement('a');
+      link.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Free review request')}&body=${encodeURIComponent(body)}`;
+      link.textContent = `email it to ${EMAIL}`;
       status.className = 'status err';
-      status.innerHTML = `We couldn't send your request just now. Please <a href="${href}">email it to ${EMAIL}</a> instead, or try again in a few minutes.`;
+      status.replaceChildren("We couldn't send your request just now. Please ", link, ' instead, or try again later.');
+      if (reason) {
+        const why = document.createElement('small');
+        why.style.cssText = 'display:block;font-weight:400;margin-top:6px';
+        why.textContent = 'Reason given: ' + String(reason).slice(0, 200);
+        status.append(why);
+      }
       reset();
     };
 
@@ -55,7 +64,9 @@
           body: new FormData(form),
           signal: ctrl.signal
         });
-        const data = await res.json().catch(() => ({}));
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch { data = { message: `HTTP ${res.status}` + (/limit/i.test(text) ? ', submission limit reached' : '') }; }
         const msg = String(data.message || '');
         if (res.ok && String(data.success) === 'true') {
           location.href = 'thanks.html';
@@ -65,10 +76,10 @@
           status.textContent = 'This form is being switched on. Please try again shortly, or email ' + EMAIL + '.';
           reset();
         } else {
-          fail();
+          fail(msg || `HTTP ${res.status}`);
         }
-      } catch {
-        fail();
+      } catch (err) {
+        fail(err && err.name === 'AbortError' ? 'no answer within 20 seconds' : 'could not reach the form service');
       } finally {
         clearTimeout(timer);
       }
